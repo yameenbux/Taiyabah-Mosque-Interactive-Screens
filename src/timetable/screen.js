@@ -42,8 +42,24 @@
       "</div>";
   }
 
+  /* Half an hour after Isha jamāʿah the cards turn to tomorrow: the date line
+     says so ("TOMORROW · Thursday 19 November") so the date and the cards
+     always describe the same day, and tomorrow's Fajr is marked with its
+     countdown. Until then they show today, so anyone arriving late for Isha
+     still sees tonight's times. Chosen by the masjid, 22 December. */
+  var TURN_AFTER_ISHA = 30 * 60 * 1000;
+
   function tick(now) {
     var rec = renderFrame(now, { short: true });
+    var n = T.nextJamaah(DAYS, now);
+    var today = T.slotsFor(DAYS, now), last = today[today.length - 1];
+    var day = now;
+    if (n && last && T.dayKey(n.at) !== T.dayKey(now) && now - last.at >= TURN_AFTER_ISHA && DAYS[T.dayKey(n.at)]) {
+      day = n.at;
+      rec = DAYS[T.dayKey(day)];
+      setHTML("greg", '<span class="tmrw">Tomorrow</span>' + esc(day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })));
+      setHTML("hijri", esc(rec.hijri));
+    }
     var have = !!rec;
     document.getElementById("nodata").hidden = have;
     document.getElementById("cards").hidden = !have;
@@ -52,13 +68,12 @@
     document.getElementById("jbox").hidden = !j;
     if (j) setHTML("jtimes", '<span class="lab">1st</span><b>' + fmtTime(j.first) + '</b><span class="lab">2nd</span><b>' + fmtTime(j.second) + "</b>");
     if (have) {
-      var n = T.nextJamaah(DAYS, now);
-      // Only today's next jamāʿah is marked: after Isha the next one is
-      // tomorrow's Fajr, and the cards still show today.
-      var nextKey = n && T.dayKey(n.at) === T.dayKey(now) ? n.key : null;
+      // The next jamāʿah is marked only on the day the cards show: between
+      // Isha and the turn, the next one is tomorrow's Fajr, so none is.
+      var nextKey = n && T.dayKey(n.at) === T.dayKey(day) ? n.key : null;
       var countdown = nextKey ? T.countdown(n.at - now) : "";
-      var passed = T.passedKeys(DAYS, now);
-      setHTML("cards", T.slotsFor(DAYS, now).map(function (s) { return card(s, rec, passed, nextKey, countdown); }).join(""));
+      var passed = day === now ? T.passedKeys(DAYS, now) : new Set();
+      setHTML("cards", T.slotsFor(DAYS, day).map(function (s) { return card(s, rec, passed, nextKey, countdown); }).join(""));
       setHTML("sbox", sunPart("sunrise", "Sunrise", rec.begins.sunrise) + sunPart("sunset", "Sunset", rec.begins.maghrib));
     }
     fitToViewport();

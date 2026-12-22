@@ -271,3 +271,56 @@ for (const [file, width, height, min] of [["timetable.html", 1920, 1080, 150], [
     await ctx.close();
   });
 }
+
+/* Half an hour after Isha jamāʿah the cards turn to tomorrow, the date line
+   says so, and tomorrow's Fajr is marked with its countdown. Before that,
+   today as usual, so someone arriving late for Isha sees tonight's times. */
+const tomorrowState = (page) => page.evaluate(() => ({
+  tag: document.querySelector("#greg .tmrw") ? document.querySelector("#greg .tmrw").textContent : null,
+  greg: document.getElementById("greg").textContent,
+  next: [...document.querySelectorAll(".card.isnext")].map((c) => c.className),
+  past: document.querySelectorAll(".card.past").length,
+  cd: document.querySelector(".card.isnext .cd") ? document.querySelector(".card.isnext .cd").textContent : null,
+  jum: !!document.querySelector(".card .j.two"),
+  fajr: document.querySelector(".card.fajr .j").textContent.replace(/[\s\u2009]+/g, ""),
+}));
+const fajrShown = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`; };
+for (const [file, width, height] of FILES) {
+  test(`${file} keeps today's cards for half an hour after Isha`, async () => {
+    for (const when of ["2026-11-19T19:20:00", "2026-11-19T19:45:00", "2026-11-19T19:59:00"]) {
+      const { page, ctx } = await openAt(browser, srv.base, file, when, { width, height });
+      const r = await tomorrowState(page);
+      assert.equal(r.tag, null, `${when}: turned to tomorrow too early`);
+      assert.match(r.greg, /Thursday, 19 November 2026/, when);
+      if (when.endsWith("19:20:00")) assert.deepEqual(r.next, ["card isha isnext"]);
+      else { assert.deepEqual(r.next, [], `${when}: nothing is next today after Isha`); assert.equal(r.past, 5); }
+      await ctx.close();
+    }
+  });
+
+  test(`${file} turns to tomorrow half an hour after Isha`, async () => {
+    const days = loadDays();
+    for (const when of ["2026-11-19T20:00:00", "2026-11-19T22:00:00"]) {
+      const { page, ctx } = await openAt(browser, srv.base, file, when, { width, height });
+      const r = await tomorrowState(page);
+      assert.equal(r.tag, "Tomorrow", when);
+      assert.match(r.greg, /Friday 20 November/);
+      assert.deepEqual(r.next, ["card fajr isnext"]);
+      assert.equal(r.past, 0);
+      assert.match(r.cd, /^in \d+h/);
+      assert.ok(r.jum, "tomorrow is Friday, so the Jumuʿah card shows");
+      assert.equal(r.fajr, fajrShown(days["2026-11-20"].jamaat.fajr));
+      await ctx.close();
+    }
+  });
+
+  test(`${file} turns at 11:30 pm on a midsummer night, Isha at 11`, async () => {
+    const before = await openAt(browser, srv.base, file, "2026-06-20T23:20:00", { width, height });
+    assert.equal((await tomorrowState(before.page)).tag, null);
+    await before.ctx.close();
+    const after = await openAt(browser, srv.base, file, "2026-06-20T23:31:00", { width, height });
+    const r = await tomorrowState(after.page);
+    assert.equal(r.tag, "Tomorrow"); assert.match(r.greg, /Sunday 21 June/); assert.deepEqual(r.next, ["card fajr isnext"]);
+    await after.ctx.close();
+  });
+}
