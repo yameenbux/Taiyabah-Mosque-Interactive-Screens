@@ -1,0 +1,87 @@
+# Keep our copy of the timetable current with the app repo.
+#
+# The drift guard in checks.yml says when the copy is stale. This is what
+# makes it current. It runs before that guard each morning, so on a day when
+# the app's times have changed the pull request is already waiting when the
+# guard goes red.
+#
+# IT OPENS A PULL REQUEST. IT DOES NOT PUSH.
+# These files decide what a television in a prayer hall tells people about
+# when to pray. A bot pushing to main would put a mistake made in the app repo
+# onto the wall at the next 2am reload with nobody awake to see it. So: build
+# it, run the suite against it, show somebody the diff, and let them say yes.
+# The whole point is that a human reads the times before they ship.
+#
+# The job runs the test suite itself rather than relying on checks.yml,
+# because a pull request opened with GITHUB_TOKEN does not trigger other
+# workflows. Without this the PR would arrive with no checks at all.
+name: Sync timetable from the app
+
+on:
+  schedule:
+    # 06:11 UTC, before the 06:43 drift check, so the fix is ready when it
+    # reports. Off the hour because scheduled jobs queue at :00.
+    - cron: "11 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-timetable
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Open a PR if the app's times have moved
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Pull the timetable from the app repo
+        id: pull
+        run: |
+          node scripts/sync-timetable.mjs
+          if git diff --quiet -- data/; then
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild the four pages
+        if: steps.pull.outputs.changed == 'yes'
+        run: python3 build.py
+
+      - name: Prove the rebuilt pages are sound before anyone sees them
+        if: steps.pull.outputs.changed == 'yes'
+        run: |
+          npm ci
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Open the pull request
+        if: steps.pull.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="sync/timetable-$(date -u +%Y%m%d)"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/ *.html
+          git commit -m "Timetable: take the app repo's current times" \
+                     -m "$(cat sync-report.md)"
+          git push -u origin "$BRANCH" --force-with-lease
+          if gh pr list --head "$BRANCH" --state open --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A pull request for $BRANCH is already open; it now carries the latest times."
+            exit 0
+          fi
+          gh pr create \
+            --title "Timetable: the app's times have changed" \
+            --body "$(printf 'The app repo — which `build.py` names as the source — carries times this repo does not. Opened automatically; **read the days below before merging**, because these are what the TVs will show.\n\n%s\n---\nThe four pages are rebuilt and the full suite passed in this job. A push to `main` reaches every TV at its next 2am reload.\n' "$(cat sync-report.md)")"

@@ -35,3 +35,6 @@ Thumbs.db
 
 # Throwaway broken copies made by tests/negative.test.mjs
 tests/.negative/
+
+# written by scripts/sync-timetable.mjs for the PR body; never committed
+sync-report.md
