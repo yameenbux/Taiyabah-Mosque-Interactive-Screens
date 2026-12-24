@@ -1,0 +1,60 @@
+# Two guards for the TVs.
+#
+# `source`  — does our copy of the timetable still match the app repo?
+#             These screens carry their own copy of the year, baked into the
+#             HTML so a TV keeps working when the Wi-Fi does not. That is right
+#             for signage and is not changing. The cost is that the copy can
+#             drift, and on 24 December 2026 it had, for six days, by half an
+#             hour on Fajr. It runs DAILY as well as on push, because the
+#             change that causes the drift is made in the OTHER repo — a
+#             push-only check would have stayed green through all six days.
+#
+# `suite`    — the repo's own tests, which drive the built pages in a real
+#             browser. Playwright is deliberately not a declared dependency
+#             (see README: a volunteer who only wants to build needs Python
+#             and nothing else), so this job installs it rather than the
+#             package.json doing it for everyone.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # 06:43 UTC. Off the hour on purpose: scheduled jobs queue at :00.
+    - cron: "43 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: data/ matches the app repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compare every year against the app repo
+        run: node --test tests/source.test.mjs
+
+  suite:
+    name: Test suite
+    # Nothing external changes the answer, so this one does not need the
+    # nightly run; the drift check above does.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and its browser
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: npm test

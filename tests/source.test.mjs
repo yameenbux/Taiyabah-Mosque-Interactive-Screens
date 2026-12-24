@@ -12,7 +12,7 @@
    IT FETCHES, so it SKIPS when the source cannot be reached rather than
    failing somebody's offline run — a guard that cries wolf on a train gets
    switched off. CI is always online, which is where it actually bites:
-   .github/workflows/timetable-source.yml runs it on every push and once a
+   .github/workflows/checks.yml runs it on every push and once a
    day, so a change made to the app and not to this repo surfaces within
    twenty-four hours instead of whenever somebody happens to look at a TV.
 
