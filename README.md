@@ -77,13 +77,13 @@ Commit, and every TV has the new year after its next 2am reload. `build.py` refu
 
 ## Deploying
 
-GitHub Pages, from this repo's root on `main`. A push to `main` reaches every TV at its next 2am reload, so test before merging. The four addresses are unchanged:
+GitHub Pages, from this repo's root on `main`. A push to `main` reaches every TV at its next 2am reload, so test before merging. The four addresses:
 
 ```
-https://taiyabahscreens.ysbdesigns.uk/timetable.html
-https://taiyabahscreens.ysbdesigns.uk/timetablevertical.html
-https://taiyabahscreens.ysbdesigns.uk/foyer.html
-https://taiyabahscreens.ysbdesigns.uk/foyervertical.html
+https://screens.taiyabahmasjid.com/timetable.html
+https://screens.taiyabahmasjid.com/timetablevertical.html
+https://screens.taiyabahmasjid.com/foyer.html
+https://screens.taiyabahmasjid.com/foyervertical.html
 ```
 
 ## Credits

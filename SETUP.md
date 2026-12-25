@@ -19,11 +19,12 @@ foyer-content.json            → editable text for both foyer pages — see sec
 ```
 
 They are served at the masjid's screens address (the `CNAME` file sets it,
-and a DNS CNAME record for `taiyabahscreens` points at `yameenbux.github.io`):
-`https://taiyabahscreens.ysbdesigns.uk/timetable.html`
-`https://taiyabahscreens.ysbdesigns.uk/timetablevertical.html`
-`https://taiyabahscreens.ysbdesigns.uk/foyer.html`
-`https://taiyabahscreens.ysbdesigns.uk/foyervertical.html`
+and a DNS CNAME record for `screens` on `taiyabahmasjid.com` points at
+`yameenbux.github.io`):
+`https://screens.taiyabahmasjid.com/timetable.html`
+`https://screens.taiyabahmasjid.com/timetablevertical.html`
+`https://screens.taiyabahmasjid.com/foyer.html`
+`https://screens.taiyabahmasjid.com/foyervertical.html`
 Old `github.io` links forward to these automatically. Do not delete the
 `CNAME` file: without it the address stops working.
 
