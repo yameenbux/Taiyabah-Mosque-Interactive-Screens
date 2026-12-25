@@ -5,7 +5,7 @@
 Bolton Central Islamic Society · Registered charity 1041569
 31a Draycott Street, Bolton BL1 8HD
 
-Companion to the [website](https://taiyabahwebsite.ysbdesigns.uk/) and the [prayer times app](https://taiyabahapp.ysbdesigns.uk/)
+Companion to the [website](https://www.taiyabahmasjid.com/) and the [prayer times app](https://taiyabahapp.ysbdesigns.uk/)
 
 ## About
 
@@ -88,4 +88,4 @@ https://taiyabahscreens.ysbdesigns.uk/foyervertical.html
 
 ## Credits
 
-Built for Bolton Central Islamic Society, sharing its design system with the [website](https://taiyabahwebsite.ysbdesigns.uk/) and the [app](https://taiyabahapp.ysbdesigns.uk/). Prayer times, the Taiyabah Masjid name, and the masjid's logo belong to the charity.
+Built for Bolton Central Islamic Society, sharing its design system with the [website](https://www.taiyabahmasjid.com/) and the [app](https://taiyabahapp.ysbdesigns.uk/). Prayer times, the Taiyabah Masjid name, and the masjid's logo belong to the charity.
